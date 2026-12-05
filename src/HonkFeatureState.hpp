@@ -140,4 +140,35 @@ inline void setJumpImpulse(GooseJumpData *state, float value) {
     __atomic_store_n(bits, GooseJumpInput::floatBits(bounded), __ATOMIC_RELEASE);
 }
 
+// Restore every Honk-Menu option to the same safe baseline used on first
+// launch. This only publishes values; Unity objects and cached feature state
+// are restored by the existing game-thread hooks on their next update.
+inline void resetToDefaults(GooseJumpData *state, float defaultJumpImpulse = 2.5f) {
+    if (!state) return;
+
+    setJumpEnabled(state, true);
+    setJumpImpulse(state, defaultJumpImpulse);
+    setSpeedFactor(state, 1.0f);
+    setHoverEnabled(state, false);
+    setTimeScale(state, 1.0f);
+    setTimeScaleEnabled(state, false);
+    setSizeFactor(state, 1.0f);
+    setCameraFactor(state, 1.0f);
+    setNpcSizeFactor(state, 1.0f);
+    setNpcTrackingEnabled(state, false);
+    setDisableNpcShoo(state, false);
+    setGooseColor(state, 1.0f, 1.0f, 1.0f, 1.0f);
+    setGooseColorEnabled(state, false);
+    (void)setFreeCameraEnabled(state, false);
+    setFirstPersonCameraEnabled(state, false);
+    setCameraPositionReadoutEnabled(state, false);
+
+    GooseJumpInput::clear(&state->pendingState);
+    __atomic_store_n(&state->savedPositionValid, 0u, __ATOMIC_RELEASE);
+    __atomic_store_n(&state->command, kCommandNone, __ATOMIC_RELEASE);
+    // Destroy the optional test primitive through the existing physics-thread
+    // dispatcher. This also safely clears a stale pointer when none exists.
+    (void)publishCommand(state, kCommandDestroySpawned);
+}
+
 } // namespace HonkFeatures

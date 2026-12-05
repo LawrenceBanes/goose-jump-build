@@ -24,6 +24,19 @@ class HonkMenuPortTests(unittest.TestCase):
         self.assertIn("gHonkRoot.exclusiveTouch = NO", MENU)
         self.assertIn("gHonkPanel.multipleTouchEnabled = YES", MENU)
 
+    def test_reset_defaults_control_clears_persisted_and_live_mod_state(self):
+        self.assertIn('HonkButton(@"Reset", -2', MENU)
+        self.assertIn('if (button.tag == -2)', MENU)
+        self.assertIn('Reset Honk-Menu settings?', MENU)
+        self.assertIn('resetToDefaults(gHonkState, GOOSE_JUMP_IMPULSE)', MENU)
+        self.assertIn('[defaults removeObjectForKey:key]', MENU)
+        for key in ("HonkMenu.JumpImpulse", "HonkMenu.TimeScaleEnabled",
+                    "HonkMenu.FreeCameraStep", "HonkMenu.GooseColorEnabled"):
+            self.assertIn(f'@"{key}"', MENU)
+        state = (ROOT / "src/HonkFeatureState.hpp").read_text()
+        self.assertIn("inline void resetToDefaults", state)
+        self.assertIn("kCommandDestroySpawned", state)
+
     def test_only_supported_categories_present_functional_controls(self):
         for title in ("Move", "Teleport", "Camera", "Goose/NPC", "World", "Experimental"):
             self.assertIn(f'@"{title}"', MENU)

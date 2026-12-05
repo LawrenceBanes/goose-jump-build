@@ -143,4 +143,42 @@ int main() {
     assert(HonkFeatures::publishCommand(&state, HonkFeatures::kCommandTeleportToCamera));
     assert(__atomic_load_n(&state.command, __ATOMIC_ACQUIRE) == HonkFeatures::kCommandTeleportToCamera);
     assert(!HonkFeatures::publishCommand(&state, HonkFeatures::kCommandTeleportToCamera + 1));
+
+    // Reset is a one-tap safe baseline for persisted and active settings.
+    HonkFeatures::setJumpEnabled(&state, false);
+    HonkFeatures::setJumpImpulse(&state, 7.0f);
+    HonkFeatures::setSpeedFactor(&state, 1.8f);
+    HonkFeatures::setHoverEnabled(&state, true);
+    HonkFeatures::setTimeScale(&state, 1.5f);
+    HonkFeatures::setTimeScaleEnabled(&state, true);
+    HonkFeatures::setSizeFactor(&state, 1.8f);
+    HonkFeatures::setCameraFactor(&state, 1.7f);
+    HonkFeatures::setNpcSizeFactor(&state, 1.7f);
+    HonkFeatures::setNpcTrackingEnabled(&state, true);
+    HonkFeatures::setDisableNpcShoo(&state, true);
+    HonkFeatures::setGooseColor(&state, 0.2f, 0.3f, 0.4f);
+    HonkFeatures::setGooseColorEnabled(&state, true);
+    HonkFeatures::setFirstPersonCameraEnabled(&state, true);
+    assert(GooseJumpInput::enqueue(&state.pendingState, 12.0f));
+    assert(GooseJumpInput::enqueue(&state.pendingState, 12.1f));
+    __atomic_store_n(&state.savedPositionValid, 1u, __ATOMIC_RELEASE);
+    assert(HonkFeatures::publishCommand(&state, HonkFeatures::kCommandSavePosition));
+    HonkFeatures::resetToDefaults(&state, 2.5f);
+    assert(HonkFeatures::jumpEnabled(&state));
+    assert(std::fabs(HonkFeatures::speedFactor(&state) - 1.0f) < 0.0001f);
+    assert(std::fabs(GooseJumpInput::bitsFloat(__atomic_load_n(impulseBits, __ATOMIC_ACQUIRE)) - 2.5f) < 0.0001f);
+    assert(!HonkFeatures::hoverEnabled(&state));
+    assert(!HonkFeatures::timeScaleEnabled(&state));
+    assert(std::fabs(HonkFeatures::timeScale(&state) - 1.0f) < 0.0001f);
+    assert(std::fabs(HonkFeatures::sizeFactor(&state) - 1.0f) < 0.0001f);
+    assert(std::fabs(HonkFeatures::cameraFactor(&state) - 1.0f) < 0.0001f);
+    assert(std::fabs(HonkFeatures::npcSizeFactor(&state) - 1.0f) < 0.0001f);
+    assert(!HonkFeatures::npcTrackingEnabled(&state));
+    assert(!HonkFeatures::disableNpcShoo(&state));
+    assert(!HonkFeatures::gooseColorEnabled(&state));
+    assert(!HonkFeatures::firstPersonCameraEnabled(&state));
+    assert(!HonkFeatures::freeCameraEnabled(&state));
+    assert(GooseJumpInput::pendingCount(__atomic_load_n(&state.pendingState, __ATOMIC_ACQUIRE)) == 0);
+    assert(__atomic_load_n(&state.savedPositionValid, __ATOMIC_ACQUIRE) == 0);
+    assert(__atomic_load_n(&state.command, __ATOMIC_ACQUIRE) == HonkFeatures::kCommandDestroySpawned);
 }

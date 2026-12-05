@@ -12,6 +12,10 @@
 
 #include "HonkFeatureState.hpp"
 
+#ifndef GOOSE_JUMP_IMPULSE
+#define GOOSE_JUMP_IMPULSE 2.5f
+#endif
+
 // Coordinates are documented practice destinations from the local upstream
 // behavior reference. The source code and artwork are not copied.
 typedef struct { const char *label; float x, y, z; } HonkTeleportPreset;
@@ -69,6 +73,7 @@ static NSInteger gSelectedPage = 0;
 + (void)refresh;
 + (void)settingChanged:(id)sender;
 + (void)menuAction:(id)sender;
++ (void)resetSettingsToDefaults;
 + (void)selectPage:(id)sender;
 + (void)lifecycleEnded:(NSNotification *)notification;
 @end
@@ -616,6 +621,7 @@ static void HonkBuildPage(NSInteger page) {
     top.alignment = UIStackViewAlignmentCenter;
     top.distribution = UIStackViewDistributionEqualSpacing;
     [top addArrangedSubview:HonkLabel(@"HONK MENU · iOS", UIFontWeightHeavy, 17, UIColor.systemTealColor)];
+    [top addArrangedSubview:HonkButton(@"Reset", -2, self, @selector(menuAction:))];
     [top addArrangedSubview:HonkButton(@"Close", -1, self, @selector(menuAction:))];
     [outer addArrangedSubview:top];
 
@@ -792,6 +798,18 @@ static void HonkBuildPage(NSInteger page) {
         [gHonkLauncher setTitle:@"HM" forState:UIControlStateNormal];
         return;
     }
+    if (button.tag == -2) {
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Reset Honk-Menu settings?"
+            message:@"This restores movement, camera, Goose, and NPC options to their defaults. It also removes the test primitive."
+            preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+        [alert addAction:[UIAlertAction actionWithTitle:@"Reset" style:UIAlertActionStyleDestructive
+            handler:^(__unused UIAlertAction *action) { [self resetSettingsToDefaults]; }]];
+        UIViewController *controller = gHonkRoot.window.rootViewController;
+        while (controller.presentedViewController) controller = controller.presentedViewController;
+        [controller presentViewController:alert animated:YES completion:nil];
+        return;
+    }
     if (button.tag >= 204 && button.tag <= 207) {
         (void)HonkFeatures::publishCommand(gHonkState, (uint32_t)(button.tag - 200));
         return;
@@ -827,6 +845,30 @@ static void HonkBuildPage(NSInteger page) {
             break;
         }
     }
+}
+
++ (void)resetSettingsToDefaults {
+    HonkResolveGuest();
+    if (!gHonkState) return;
+
+    HonkFeatures::resetToDefaults(gHonkState, GOOSE_JUMP_IMPULSE);
+    gHonkFreeCameraStep = 0.5f;
+    gHonkGooseColorHue = 0.0f;
+
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    for (NSString *key in @[
+        @"HonkMenu.JumpEnabled", @"HonkMenu.JumpImpulse", @"HonkMenu.SpeedFactor",
+        @"HonkMenu.FloatEnabled", @"HonkMenu.TimeScaleEnabled", @"HonkMenu.TimeScale",
+        @"HonkMenu.SizeFactor", @"HonkMenu.CameraFactor", @"HonkMenu.NpcSizeFactor",
+        @"HonkMenu.NpcTracking", @"HonkMenu.DisableNpcShoo", @"HonkMenu.GooseColorHue",
+        @"HonkMenu.GooseColorEnabled", @"HonkMenu.FreeCameraStep"
+    ]) [defaults removeObjectForKey:key];
+    [defaults synchronize];
+
+    // Rebuild visible controls from the reset native state so switches and
+    // sliders immediately show the defaults on whichever page is open.
+    [self renderCurrentPage];
+    [self refresh];
 }
 
 + (void)lifecycleEnded:(NSNotification *)notification {
