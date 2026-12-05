@@ -262,6 +262,7 @@ static constexpr uint32_t kNpcTracking = 1u << 3;
 static constexpr uint32_t kFreeCamera = 1u << 4;
 static constexpr uint32_t kFirstPersonCamera = 1u << 5;
 static constexpr uint32_t kGooseColor = 1u << 6;
+static constexpr uint32_t kCameraPositionReadout = 1u << 7;
 static constexpr float kMinimumSpeedFactor = 0.5f;
 static constexpr float kMaximumSpeedFactor = 3.0f;
 static constexpr float kMinimumJumpImpulse = 0.5f;

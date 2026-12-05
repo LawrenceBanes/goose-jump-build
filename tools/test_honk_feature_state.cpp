@@ -87,6 +87,7 @@ int main() {
     assert(HonkFeatures::setFreeCameraEnabled(&state, false));
     assert(!HonkFeatures::freeCameraEnabled(&state));
     assert(!HonkFeatures::firstPersonCameraEnabled(&state));
+
     HonkFeatures::setFirstPersonCameraEnabled(&state, true);
     assert(HonkFeatures::firstPersonCameraEnabled(&state));
     assert(!HonkFeatures::freeCameraEnabled(&state));
@@ -95,6 +96,14 @@ int main() {
     assert(!HonkFeatures::firstPersonCameraEnabled(&state));
     HonkFeatures::setFirstPersonCameraEnabled(&state, false);
     assert(!HonkFeatures::firstPersonCameraEnabled(&state));
+
+    assert((HonkFeatures::flags(&state) & HonkFeatures::kCameraPositionReadout) == 0);
+    HonkFeatures::setCameraPositionReadoutEnabled(&state, true);
+    assert((HonkFeatures::flags(&state) & HonkFeatures::kCameraPositionReadout) != 0);
+    __atomic_store_n(&state.cameraPositionValid, 1u, __ATOMIC_RELEASE);
+    HonkFeatures::setCameraPositionReadoutEnabled(&state, false);
+    assert((HonkFeatures::flags(&state) & HonkFeatures::kCameraPositionReadout) == 0);
+    assert(__atomic_load_n(&state.cameraPositionValid, __ATOMIC_ACQUIRE) == 0);
 
     HonkFeatures::setSpeedFactor(&state, 1.75f);
     assert(std::fabs(HonkFeatures::speedFactor(&state) - 1.75f) < 0.0001f);

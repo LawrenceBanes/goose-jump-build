@@ -30,6 +30,19 @@ inline bool firstPersonCameraEnabled(const GooseJumpData *state) {
     return (flags(state) & kFirstPersonCamera) != 0;
 }
 
+inline void setCameraPositionReadoutEnabled(GooseJumpData *state, bool enabled) {
+    if (!state) return;
+    uint32_t observed = __atomic_load_n(&state->featureFlags, __ATOMIC_ACQUIRE);
+    uint32_t desired;
+    do {
+        desired = enabled ? (observed | kCameraPositionReadout)
+                          : (observed & ~kCameraPositionReadout);
+    } while (!__atomic_compare_exchange_n(&state->featureFlags, &observed, desired,
+                                           true, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE));
+    if (!enabled)
+        __atomic_store_n(&state->cameraPositionValid, 0, __ATOMIC_RELEASE);
+}
+
 inline void setFirstPersonCameraEnabled(GooseJumpData *state, bool enabled) {
     if (!state) return;
     uint32_t observed = __atomic_load_n(&state->featureFlags, __ATOMIC_ACQUIRE);

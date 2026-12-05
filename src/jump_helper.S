@@ -816,6 +816,11 @@ goose_reloc_rb_get_velocity_maintain:
 
 .Ldone:
 .Lupdate_camera_position:
+    // Camera.main is sampled only while the user has the Camera page open.
+    // Do not invoke Unity camera APIs during ordinary gameplay startup.
+    add     x10, x22, #HONK_FLAGS_OFFSET
+    ldar    w10, [x10]
+    tbz     w10, #7, .Ldone_return
     mov     x0, xzr
     mov     x1, xzr
 goose_reloc_camera_main_position:
@@ -930,6 +935,19 @@ goose_shoo_reloc_data_add:
     b.ne    .Lnpc_scale_find
     b       .Lnpc_scale_finish
 .Lnpc_scale_capture:
+    // 100% size with tracking off is the normal inactive state. Avoid
+    // touching every NPC Transform during ordinary scene startup; capture
+    // only when scale differs from neutral or marker tracking was requested.
+    ldr     w10, [sp, #0]
+    movz    w11, #0
+    movk    w11, #0x3F80, lsl #16  // exact float 1.0
+    cmp     w10, w11
+    b.ne    .Lnpc_capture_enabled
+    add     x10, x22, #HONK_FLAGS_OFFSET
+    ldar    w10, [x10]
+    tbz     w10, #3, .Lnpc_scale_finish
+.Lnpc_capture_enabled:
+    ldr     x11, [sp, #24]
     stlr    x11, [x9]
     str     x9, [sp, #8]
     mov     x0, x11
@@ -1198,22 +1216,23 @@ goose_reloc_camera_free_set_position:
     // of the head mesh. Missing objects fall through to the original follow rig.
     ldr     x12, [x0, #0x18]         // GooseCameraHelper.goose
     cbz     x12, .Lcamera_follow_original
-    ldr     x20, [x12, #0x238]      // Goose.cameraTransform
-    cbz     x20, .Lcamera_follow_original
-    ldr     x19, [x12, #0x1B0]      // Goose.head
-    cbz     x19, .Lcamera_follow_original
+    ldr     x10, [x12, #0x238]      // Goose.cameraTransform
+    cbz     x10, .Lcamera_follow_original
+    ldr     x11, [x12, #0x1B0]      // Goose.head
+    cbz     x11, .Lcamera_follow_original
     sub     sp, sp, #64
-    str     x19, [sp, #0]
-    str     x20, [sp, #8]
+    stp     x19, x20, [sp, #0]      // preserve incoming callee-saved registers
     str     x30, [sp, #16]
-    mov     x0, x19
+    str     x10, [sp, #24]          // camera Transform
+    str     x11, [sp, #32]          // head Transform
+    ldr     x0, [sp, #32]
     mov     x1, xzr
 goose_reloc_camera_firstperson_get_position:
     .inst   0x94000000              // BL Transform.get_position
     str     s0, [sp, #24]
     str     s1, [sp, #28]
     str     s2, [sp, #32]
-    ldr     x0, [sp, #0]
+    ldr     x0, [sp, #32]
     mov     x1, xzr
 goose_reloc_camera_firstperson_get_forward:
     .inst   0x94000000              // BL Transform.get_forward
@@ -1226,20 +1245,19 @@ goose_reloc_camera_firstperson_get_forward:
     fmadd   s0, s0, s3, s4
     fmadd   s1, s1, s3, s5
     fmadd   s2, s2, s3, s6
-    ldr     x0, [sp, #8]
+    ldr     x0, [sp, #24]
     mov     x1, xzr
 goose_reloc_camera_firstperson_set_position:
     .inst   0x94000000              // BL Transform.set_position
-    ldr     x0, [sp, #0]
+    ldr     x0, [sp, #32]
     mov     x1, xzr
 goose_reloc_camera_firstperson_get_rotation:
     .inst   0x94000000              // BL Transform.get_rotation
-    ldr     x0, [sp, #8]
+    ldr     x0, [sp, #24]
     mov     x1, xzr
 goose_reloc_camera_firstperson_set_rotation:
     .inst   0x94000000              // BL Transform.set_rotation
-    ldr     x19, [sp, #0]
-    ldr     x20, [sp, #8]
+    ldp     x19, x20, [sp, #0]
     ldr     x30, [sp, #16]
     add     sp, sp, #64
     ret

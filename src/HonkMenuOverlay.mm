@@ -525,6 +525,7 @@ static void HonkBuildPage(NSInteger page) {
     HonkFeatures::setCameraFactor(gHonkState, cameraPreference ? cameraPreference.floatValue : 1.0f);
     HonkFeatures::setNpcSizeFactor(gHonkState, npcSizePreference ? npcSizePreference.floatValue : 1.0f);
     HonkFeatures::setNpcTrackingEnabled(gHonkState, npcTrackingPreference ? npcTrackingPreference.boolValue : false);
+    HonkFeatures::setCameraPositionReadoutEnabled(gHonkState, gSelectedPage == 2);
     HonkFeatures::setDisableNpcShoo(gHonkState, shooPreference ? shooPreference.boolValue : false);
     HonkPublishGooseColorHue(gooseColorHuePreference ? gooseColorHuePreference.floatValue : 0.0f);
     HonkFeatures::setGooseColorEnabled(gHonkState, gooseColorPreference ? gooseColorPreference.boolValue : false);
@@ -696,6 +697,7 @@ static void HonkBuildPage(NSInteger page) {
     NSInteger page = ((UIButton *)sender).tag - 10;
     if (page < 0 || page > 5) return;
     gSelectedPage = page;
+    HonkFeatures::setCameraPositionReadoutEnabled(gHonkState, page == 2);
     [self renderCurrentPage];
 }
 
@@ -833,6 +835,7 @@ static void HonkBuildPage(NSInteger page) {
         GooseJumpInput::clear(&gHonkState->pendingState);
         __atomic_store_n(&gHonkState->command, HonkFeatures::kCommandNone, __ATOMIC_RELEASE);
         (void)HonkFeatures::setFreeCameraEnabled(gHonkState, false);
+        HonkFeatures::setCameraPositionReadoutEnabled(gHonkState, false);
         HonkFeatures::setFirstPersonCameraEnabled(gHonkState, false);
         HonkFeatures::setGooseColorEnabled(gHonkState, false);
         [NSUserDefaults.standardUserDefaults setBool:NO forKey:@"HonkMenu.GooseColorEnabled"];

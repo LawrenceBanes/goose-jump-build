@@ -43,6 +43,10 @@ class HonkMenuPortTests(unittest.TestCase):
         self.assertIn("Camera.main", MENU)
         self.assertIn("Transform.get_position", HELPER)
         self.assertIn("HONK_CAMERA_POSITION_VALID_OFFSET", HELPER)
+        camera_gate = HELPER.index("tbz     w10, #7, .Ldone_return")
+        camera_call = HELPER.index("goose_reloc_camera_main_position:")
+        self.assertLess(camera_gate, camera_call)
+        self.assertIn("setCameraPositionReadoutEnabled(gHonkState, page == 2)", MENU)
         self.assertIn("kCommandTeleportToCamera", MENU)
         self.assertIn("goose_camera_free_hook", HELPER)
         self.assertIn("Goose.cameraTransform", HELPER)
@@ -56,6 +60,9 @@ class HonkMenuPortTests(unittest.TestCase):
         self.assertIn("Transform.set_position", HELPER)
         self.assertIn("goose_reloc_camera_firstperson_get_forward", HELPER)
         self.assertIn("goose_reloc_camera_firstperson_get_rotation", HELPER)
+        first_person = HELPER[HELPER.index(".Lcamera_first_person:"):HELPER.index(".Lcamera_follow_original:", HELPER.index(".Lcamera_first_person:"))]
+        self.assertIn("stp     x19, x20, [sp, #0]", first_person)
+        self.assertIn("ldp     x19, x20, [sp, #0]", first_person)
         self.assertIn("setFirstPersonCameraEnabled", MENU)
         for supported in ("Float / hold height", "Custom game speed", "Goose size", "Goose color",
                           "NPC size (active people)", "NPC tracking markers",
@@ -136,6 +143,7 @@ class HonkMenuPortTests(unittest.TestCase):
         self.assertIn("Transform.set_localScale", HELPER)
         self.assertIn("Camera.WorldToScreenPoint(Vector3)", HELPER)
         self.assertIn("Rigidbody.set_velocity", HELPER)
+        self.assertIn("100% size with tracking off is the normal inactive state", HELPER)
 
     def test_camera_and_npc_shoo_hooks_use_pinned_mappings(self):
         import sys
